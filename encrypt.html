@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrambled Text Effect</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .text-block {
+            /* margin: 7vw; */
+            padding:100px;
+            max-width: 1500px;
+            font-family: monospace;
+            font-size: clamp(14px, 4vw, 32px);
+            color: #fff;
+        }
+        
+        .char {
+            word-spacing:1%;
+            will-change: transform;
+            display: inline-block;
+        }
+
+
+        .space{
+            word-spacing: 2em;
+        }
+    </style>
+</head>
+<body>
+    <div id="textContainer" class="text-block">
+        <p class="space" >The loudest battles are fought in silence—inside the mind, where no one else can see. Healing begins the moment we stop running from our own thoughts, for the mirror never lies; it reflects not only the face but also the fears we refuse to accept. Loneliness is not the absence of people, but the absence of understanding, and sometimes the mask we wear becomes so heavy that we forget the shape of our real face. Anxiety is nothing more than the mind rehearsing disasters that never arrive, while depression is not always about sadness but often about emptiness too deep to name. We often fear silence, yet silence is the only place where truth dares to speak. Memories do not stay in the past; they live quietly in the nervous system, waiting to be triggered, and the child we once were never disappears—it only hides in the corners of our adult self. Overthinking is the art of creating problems that never existed, while healing is not forgetting the pain but teaching the mind to live beyond it. Every suppressed emotion is a debt the mind will one day collect, because self-awareness is both a gift and a burden—it shows us who we are, but also who we pretend to be.
+        </p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script>
+        class ScrambledText {
+            constructor(element, options = {}) {
+                this.element = element;
+                this.radius = options.radius || 100;
+                this.duration = options.duration || 1.2;
+                this.speed = options.speed || 0.5;
+                this.scrambleChars = options.scrambleChars || '.:';
+                
+                this.chars = [];
+                this.init();
+            }
+            
+            init() {
+                const p = this.element.querySelector('p');
+                if (!p) return;
+                
+                // Split text into characters manually since SplitText plugin may not be available
+                const text = p.textContent;
+                p.innerHTML = '';
+                
+                text.split('').forEach(char => {
+                    const span = document.createElement('span');
+                    span.className = 'char';
+                    span.style.display = 'inline-block';
+                    span.textContent = char;
+                    span.dataset.content = char;
+                    p.appendChild(span);
+                    this.chars.push(span);
+                });
+                
+                this.bindEvents();
+            }
+            
+            bindEvents() {
+                this.element.addEventListener('pointermove', (e) => this.handleMove(e));
+            }
+            
+            handleMove(e) {
+                this.chars.forEach(char => {
+                    const rect = char.getBoundingClientRect();
+                    const dx = e.clientX - (rect.left + rect.width / 2);
+                    const dy = e.clientY - (rect.top + rect.height / 2);
+                    const dist = Math.hypot(dx, dy);
+                    
+                    if (dist < this.radius) {
+                        this.scrambleChar(char, dist);
+                    }
+                });
+            }
+            
+            scrambleChar(char, dist) {
+                const originalText = char.dataset.content;
+                const intensity = 1 - (dist / this.radius);
+                const scrambleDuration = this.duration * intensity;
+                
+                // Create scramble effect
+                let currentText = originalText;
+                let scrambleInterval;
+                let restoreTimeout;
+                
+                // Clear any existing animations
+                if (char.scrambleInterval) {
+                    clearInterval(char.scrambleInterval);
+                }
+                if (char.restoreTimeout) {
+                    clearTimeout(char.restoreTimeout);
+                }
+                
+                // Start scrambling
+                const scrambleSteps = Math.floor(scrambleDuration * 30); // 30 fps
+                let step = 0;
+                
+                scrambleInterval = setInterval(() => {
+                    if (step < scrambleSteps) {
+                        // Create scrambled version
+                        let scrambled = '';
+                        for (let i = 0; i < originalText.length; i++) {
+                            if (originalText[i] === ' ') {
+                                scrambled += ' ';
+                            } else if (Math.random() < 0.7) {
+                                scrambled += this.scrambleChars[Math.floor(Math.random() * this.scrambleChars.length)];
+                            } else {
+                                scrambled += originalText[i];
+                            }
+                        }
+                        char.textContent = scrambled;
+                        step++;
+                    } else {
+                        // Gradually restore original text
+                        let restored = '';
+                        for (let i = 0; i < originalText.length; i++) {
+                            if (Math.random() < 0.8) {
+                                restored += originalText[i];
+                            } else {
+                                restored += this.scrambleChars[Math.floor(Math.random() * this.scrambleChars.length)];
+                            }
+                        }
+                        char.textContent = restored;
+                        
+                        // Final restore
+                        restoreTimeout = setTimeout(() => {
+                            char.textContent = originalText;
+                            clearInterval(scrambleInterval);
+                        }, 100);
+                        
+                        clearInterval(scrambleInterval);
+                    }
+                }, 1000 / 30); // 30 fps
+                
+                // Store references for cleanup
+                char.scrambleInterval = scrambleInterval;
+                char.restoreTimeout = restoreTimeout;
+            }
+        }
+        
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            const textContainer = document.getElementById('textContainer');
+            new ScrambledText(textContainer, {
+                radius: 100,
+                duration: 1.2,
+                speed: 0.5,
+                scrambleChars: '.:'
+            });
+        });
+    </script>
+</body>
+</html>
